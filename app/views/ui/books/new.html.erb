@@ -1,0 +1,50 @@
+<% content_for :title, 'Add a book' %>
+<%= render 'ui/shared/breadcrumb', links: [['Catalogue', ui_root_path]], current: 'Add a book' %>
+<%= render 'ui/shared/page_header', title: 'Add a book' %>
+
+<%# One form; the radio in each panel's legend decides which panel's fields are used (docs/09). %>
+<%= form_with url: ui_books_path, class: 'space-y-4' do %>
+  <div class="grid items-stretch gap-5 md:grid-cols-2">
+    <% panel = 'space-y-3 rounded-lg border border-slate-200 bg-white p-4
+                has-[legend_:checked]:border-2 has-[legend_:checked]:border-teal-600
+                not-has-[legend_:checked]:opacity-60' %>
+    <fieldset class="<%= panel %>">
+      <legend class="float-left mb-1 w-full">
+        <label for="mode_new_title" class="inline-flex items-center gap-2 text-sm font-medium text-slate-900">
+          <%= radio_button_tag :mode, 'new_title', @mode == 'new_title', class: 'size-4 accent-teal-700' %> New title
+        </label>
+      </legend>
+      <% focus = first_invalid(@errors, :serial_number, :title, :author) %>
+      <%= render 'ui/shared/field', name: :serial_number, label: 'Serial number', errors: @errors,
+                                    value: params[:serial_number], mono: true, width: 'w-40',
+                                    autofocus: focus == :serial_number %>
+      <%= render 'ui/shared/field', name: :title, label: 'Title', errors: @errors, value: params[:title],
+                                    autofocus: focus == :title %>
+      <%= render 'ui/shared/field', name: :author, label: 'Author', errors: @errors, value: params[:author],
+                                    autofocus: focus == :author %>
+      <p class="text-xs text-slate-600">Creates the catalogue entry and its first copy together.</p>
+    </fieldset>
+
+    <fieldset class="<%= panel %>">
+      <legend class="float-left mb-1 w-full">
+        <label for="mode_existing" class="inline-flex items-center gap-2 text-sm font-medium text-slate-900">
+          <%= radio_button_tag :mode, 'existing', @mode == 'existing', class: 'size-4 accent-teal-700' %>
+          Another copy of an existing title
+        </label>
+      </legend>
+      <% focus = first_invalid(@errors, :copy_serial_number, :catalog_id) %>
+      <%= render 'ui/shared/field', name: :copy_serial_number, label: 'Serial number', errors: @errors,
+                                    value: params[:copy_serial_number], mono: true, width: 'w-40',
+                                    autofocus: focus == :copy_serial_number %>
+      <%= render 'ui/shared/field', name: :catalog_id, label: 'Title', errors: @errors,
+                                    value: params[:catalog_id], autofocus: focus == :catalog_id,
+                                    options: options_for_select(@entries.map { ["#{it.title} — #{it.author}", it.catalog_id] },
+                                                                params[:catalog_id]) %>
+      <p class="text-xs text-slate-600">Options read "Title — Author". Pre-selected when opened from a catalogue entry.</p>
+    </fieldset>
+  </div>
+  <div class="flex items-center gap-3">
+    <%= submit_tag 'Add book', class: button_class(:primary), name: nil %>
+    <%= link_to 'Cancel', ui_root_path, class: button_class(:secondary) %>
+  </div>
+<% end %>

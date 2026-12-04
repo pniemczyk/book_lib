@@ -1,0 +1,47 @@
+<% content_for :title, @reader.name %>
+<%= render 'ui/shared/breadcrumb', links: [['Readers', ui_readers_path]], current: @reader.name %>
+
+<%= render 'ui/shared/page_header', title: @reader.name,
+                                    subtitle: safe_join([mono(@reader.card_number), @reader.email], ' · ') %>
+
+<h2 class="text-sm font-semibold text-slate-900">Currently borrowed</h2>
+<% if @loans.empty? %>
+  <p class="text-sm text-slate-700">No copies on loan.</p>
+<% else %>
+  <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <table class="w-full">
+      <thead class="bg-slate-50">
+        <tr>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Title</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Serial number</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Borrowed</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Due</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Status</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @loans.each do |loan| %>
+          <% book = loan.book %>
+          <tr class="border-t border-slate-200">
+            <td class="<%= Ui::FormatHelper::CELL %>">
+              <%= link_to book.title, ui_catalog_entry_path(book.catalog_entry), class: Ui::FormatHelper::LINK %>
+            </td>
+            <td class="<%= Ui::FormatHelper::CELL %>">
+              <%= link_to mono(book.serial_number), ui_book_path(book), class: Ui::FormatHelper::LINK %>
+            </td>
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= format_date(loan.borrowed_at) %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= format_date(loan.due_at) %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= render 'ui/shared/status_badge', book: %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>">
+              <%= button_to return_ui_reader_path(@reader), params: { serial_number: book.serial_number },
+                                                            class: button_class(:secondary) do %>
+                Return<span class="sr-only"> copy <%= book.serial_number %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>

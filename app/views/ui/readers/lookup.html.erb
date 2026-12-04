@@ -1,0 +1,35 @@
+<% content_for :title, 'Find reader' %>
+<%= turbo_frame_tag 'reader-lookup' do %>
+  <% if @readers.nil? %>
+    <p class="text-sm text-slate-600">Type at least <%= Ui::ReadersController::LOOKUP_MIN_LENGTH %> characters.</p>
+  <% elsif @readers.empty? %>
+    <p class="text-sm text-slate-700">
+      No reader matches “<%= @query %>”. Check the spelling or
+      <%= link_to 'add the reader', ui_readers_path, class: Ui::FormatHelper::LINK, data: { turbo_frame: '_top' } %>.
+    </p>
+  <% else %>
+    <ul class="divide-y divide-slate-200 rounded-md border border-slate-200 bg-white">
+      <% @readers.first(Ui::ReadersController::LOOKUP_LIMIT).each do |reader| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 px-3 py-2 text-sm text-slate-700">
+          <span>
+            <span class="font-medium text-slate-900"><%= reader.name %></span>
+            · <%= reader.email %> · <%= mono(reader.card_number) %>
+          </span>
+          <%= link_to ui_book_path(@book, card_number: reader.card_number), class: Ui::FormatHelper::LINK,
+                                                                           data: { turbo_frame: '_top' } do %>
+            Select<span class="sr-only"> <%= reader.name %>, card <%= reader.card_number %></span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <% if @readers.size > Ui::ReadersController::LOOKUP_LIMIT %>
+      <p class="mt-1.5 text-xs text-slate-600">
+        Showing the first <%= Ui::ReadersController::LOOKUP_LIMIT %>. Keep typing to narrow the list.
+      </p>
+    <% end %>
+  <% end %>
+<% end %>
+<p class="text-sm">
+  <%= link_to "Back to copy #{@book.serial_number}", ui_book_path(@book), class: Ui::FormatHelper::LINK,
+                                                                         data: { turbo_frame: '_top' } %>
+</p>

@@ -1,0 +1,26 @@
+<%# locals: (name:, label:, errors:, value: nil, mono: false, width: 'w-full', hint: nil, autofocus: false, options: nil, data: {}) %>
+<% messages = errors.fetch(name, []) %>
+<% error_id = "#{name}-error" if messages.any? %>
+<% hint_id = "#{name}-hint" if hint %>
+<% input_class = ['mt-1 block rounded-md border bg-white px-3 py-2 text-sm text-slate-900', width,
+                  mono ? 'font-mono' : nil,
+                  messages.any? ? 'border-red-600 ring-1 ring-red-600' : 'border-slate-400',
+                  'focus:outline-2 focus:outline-offset-1 focus:outline-teal-600'] %>
+<% aria = { invalid: (true if messages.any?), describedby: [error_id, hint_id].compact.join(' ').presence } %>
+<div>
+  <label for="<%= name %>" class="block text-sm font-medium text-slate-700"><%= label %></label>
+  <% if options %>
+    <%= select_tag name, options, include_blank: 'Choose a title…', id: name, class: input_class, aria:, autofocus: %>
+  <% else %>
+    <%= text_field_tag name, value, id: name, class: input_class, aria:, data:, autofocus:, autocomplete: 'off',
+                                    inputmode: (mono ? 'numeric' : nil), placeholder: (mono ? '000000' : nil) %>
+  <% end %>
+  <% if messages.any? %>
+    <p id="<%= error_id %>" class="mt-1 text-xs text-red-700">
+      <%= safe_join(messages.map { field_error_message(name, it, value) }, ' ') %>
+    </p>
+  <% end %>
+  <% if hint %>
+    <p id="<%= hint_id %>" class="mt-1.5 text-xs text-slate-600"><%= hint %></p>
+  <% end %>
+</div>

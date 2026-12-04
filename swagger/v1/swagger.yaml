@@ -1,0 +1,424 @@
+# Hand-written (D-27). Change it together with docs/04-api-contract.md; test/integration/api_docs_test.rb
+# checks its routes, references and error codes against the application.
+openapi: 3.0.3
+info:
+  title: book_lib API
+  version: 1.0.0
+  description: >-
+    JSON API for library staff: physical copies of books, readers, and borrowings.
+    There is no authentication. Copies are addressed by their six-digit serial number, readers by
+    their six-digit card number, and catalogue entries by a server-generated UUID. Timestamps are
+    ISO 8601 in UTC. Every error uses the same envelope, with a stable `code` to branch on.
+servers:
+  - url: /
+    description: This server
+tags:
+  - name: Books
+    description: Physical copies, their availability, borrowing and returning
+  - name: Readers
+    description: People who borrow copies
+  - name: Catalogue
+    description: Title/edition entries that group copies and report stock
+  - name: System
+    description: Health check
+
+paths:
+  /books:
+    get:
+      tags: [Books]
+      summary: List all books with availability
+      description: Every active copy, ordered by serial number. Deleted copies are omitted.
+      responses:
+        '200':
+          description: All active copies
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [books]
+                properties:
+                  books:
+                    type: array
+                    items: { $ref: '#/components/schemas/Book' }
+    post:
+      tags: [Books]
+      summary: Add a book
+      description: >-
+        Send `title` and `author` to register a new catalogue entry with its first copy, or
+        `catalog_id` to add a copy to an existing entry. The two forms cannot be mixed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BookInput' }
+            examples:
+              new_title:
+                summary: New title and its first copy
+                value: { serial_number: '000999', title: Lalka, author: Bolesław Prus }
+              another_copy:
+                summary: Another copy of an existing entry
+                value: { serial_number: '000125', catalog_id: 7831c745-3302-4430-af2b-6e32accb1ad2 }
+      responses:
+        '201':
+          description: The new physical copy
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Book' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/CatalogEntryNotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /books/{serial_number}:
+    parameters:
+      - $ref: '#/components/parameters/SerialNumber'
+    get:
+      tags: [Books]
+      summary: Show one book with its full borrowing history
+      responses:
+        '200':
+          description: The copy and every loan of it, newest first
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BookWithHistory' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+    delete:
+      tags: [Books]
+      summary: Delete a book
+      description: >-
+        A soft delete: the copy disappears from the API, its borrowing history is kept, and its
+        serial number stays reserved. Refused while the copy is on loan.
+      responses:
+        '204':
+          description: Deleted, empty body
+        '404': { $ref: '#/components/responses/BookNotFound' }
+        '409': { $ref: '#/components/responses/BookOnLoan' }
+
+  /books/{serial_number}/borrow:
+    parameters:
+      - $ref: '#/components/parameters/SerialNumber'
+    post:
+      tags: [Books]
+      summary: Borrow a book
+      description: >-
+        Registers a loan due 30 days from now. A copy can have one open loan, and a reader can
+        hold one copy per catalogue entry.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BorrowInput' }
+      responses:
+        '201':
+          description: The new borrowing
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Borrowing' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/BookOrReaderNotFound' }
+        '409': { $ref: '#/components/responses/BorrowConflict' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /books/{serial_number}/return:
+    parameters:
+      - $ref: '#/components/parameters/SerialNumber'
+    post:
+      tags: [Books]
+      summary: Return a book
+      description: No request body.
+      responses:
+        '200':
+          description: The borrowing, now with `returned_at` set
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Borrowing' }
+        '404': { $ref: '#/components/responses/BookNotFound' }
+        '409': { $ref: '#/components/responses/BookNotBorrowed' }
+
+  /readers:
+    get:
+      tags: [Readers]
+      summary: List readers
+      description: Every reader, ordered by card number.
+      responses:
+        '200':
+          description: All readers
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [readers]
+                properties:
+                  readers:
+                    type: array
+                    items: { $ref: '#/components/schemas/Reader' }
+    post:
+      tags: [Readers]
+      summary: Add a reader
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReaderInput' }
+      responses:
+        '201':
+          description: The reader, with the email lower-cased
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Reader' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /catalog_entries:
+    get:
+      tags: [Catalogue]
+      summary: List catalogue entries with quantities
+      description: Ordered by title, then catalogue ID. Entries with no copies are included.
+      responses:
+        '200':
+          description: All catalogue entries
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [catalog_entries]
+                properties:
+                  catalog_entries:
+                    type: array
+                    items: { $ref: '#/components/schemas/CatalogEntry' }
+
+  /catalog_entries/{catalog_id}:
+    parameters:
+      - $ref: '#/components/parameters/CatalogId'
+    get:
+      tags: [Catalogue]
+      summary: Show one catalogue entry with its copies
+      description: Stock counts and the active copies, ordered by serial number.
+      responses:
+        '200':
+          description: The entry and its active copies
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CatalogEntryDetail' }
+        '404': { $ref: '#/components/responses/CatalogEntryNotFound' }
+
+  /up:
+    get:
+      tags: [System]
+      summary: Health check
+      responses:
+        '200':
+          description: The application booted
+          content:
+            text/html:
+              schema: { type: string }
+
+components:
+  parameters:
+    SerialNumber:
+      name: serial_number
+      in: path
+      required: true
+      description: The copy's six-digit serial number, leading zeros kept
+      schema: { type: string, pattern: '^\d{6}$' }
+      example: '000123'
+    CatalogId:
+      name: catalog_id
+      in: path
+      required: true
+      description: The catalogue entry's public ID
+      schema: { type: string, format: uuid }
+      example: 7831c745-3302-4430-af2b-6e32accb1ad2
+
+  schemas:
+    Reader:
+      type: object
+      required: [card_number, name, email]
+      properties:
+        card_number: { type: string, pattern: '^\d{6}$', example: '100001' }
+        name: { type: string, example: Anna Kowalska }
+        email: { type: string, format: email, example: anna@example.com }
+    ReaderInput:
+      type: object
+      required: [card_number, name, email]
+      properties:
+        card_number:
+          type: string
+          pattern: '^\d{6}$'
+          description: Six digits, unique
+          example: '100009'
+        name: { type: string, example: Jan Nowak }
+        email:
+          type: string
+          format: email
+          description: Unique, compared without regard to case
+          example: jan@example.com
+    Borrowing:
+      type: object
+      required: [borrowed_at, due_at, returned_at, reader]
+      properties:
+        borrowed_at: { type: string, format: date-time, example: '2026-12-02T10:15:00Z' }
+        due_at:
+          type: string
+          format: date-time
+          description: 30 days after `borrowed_at`
+          example: '2027-01-01T10:15:00Z'
+        returned_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: '`null` while the loan is open'
+          example: null
+        reader: { $ref: '#/components/schemas/Reader' }
+    Book:
+      type: object
+      required: [serial_number, catalog_id, title, author, available, current_borrowing]
+      properties:
+        serial_number: { type: string, pattern: '^\d{6}$', example: '000123' }
+        catalog_id: { type: string, format: uuid, example: 7831c745-3302-4430-af2b-6e32accb1ad2 }
+        title: { type: string, example: Solaris }
+        author: { type: string, example: Stanisław Lem }
+        available: { type: boolean, example: false }
+        current_borrowing:
+          nullable: true
+          description: The open loan, or `null` when the copy is available
+          allOf:
+            - $ref: '#/components/schemas/Borrowing'
+    BookWithHistory:
+      allOf:
+        - $ref: '#/components/schemas/Book'
+        - type: object
+          required: [borrowings]
+          properties:
+            borrowings:
+              type: array
+              description: Every loan of the copy, open or returned, newest first
+              items: { $ref: '#/components/schemas/Borrowing' }
+    BookInput:
+      type: object
+      required: [serial_number]
+      properties:
+        serial_number:
+          type: string
+          pattern: '^\d{6}$'
+          description: Six digits, never reused, even after the copy is deleted
+          example: '000999'
+        title: { type: string, description: With `author`, registers a new catalogue entry, example: Lalka }
+        author: { type: string, example: Bolesław Prus }
+        catalog_id:
+          type: string
+          format: uuid
+          description: Adds the copy to this existing entry; cannot be combined with `title` or `author`
+    BorrowInput:
+      type: object
+      required: [card_number]
+      properties:
+        card_number: { type: string, pattern: '^\d{6}$', example: '100001' }
+    CatalogEntry:
+      type: object
+      required: [catalog_id, title, author, quantity, available_quantity]
+      properties:
+        catalog_id: { type: string, format: uuid, example: 7831c745-3302-4430-af2b-6e32accb1ad2 }
+        title: { type: string, example: Solaris }
+        author: { type: string, example: Stanisław Lem }
+        quantity: { type: integer, description: 'Active copies owned, including those on loan', example: 2 }
+        available_quantity: { type: integer, description: Active copies with no open loan, example: 1 }
+    CatalogEntryDetail:
+      allOf:
+        - $ref: '#/components/schemas/CatalogEntry'
+        - type: object
+          required: [copies]
+          properties:
+            copies:
+              type: array
+              description: Active copies, ordered by serial number
+              items:
+                type: object
+                required: [serial_number, available]
+                properties:
+                  serial_number: { type: string, example: '000124' }
+                  available: { type: boolean, example: true }
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, details]
+          properties:
+            code: { type: string, description: 'Stable, machine-readable; clients branch on this' }
+            message: { type: string, description: Human-readable English sentence }
+            details:
+              type: object
+              description: Field name to list of messages for `validation_failed`; empty otherwise
+              additionalProperties:
+                type: array
+                items: { type: string }
+
+  responses:
+    BadRequest:
+      description: The body is not valid JSON
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: bad_request, message: Request body is not valid JSON, details: {} } }
+    BookNotFound:
+      description: No such copy, or it was deleted
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: book_not_found, message: Book not found, details: {} } }
+    CatalogEntryNotFound:
+      description: Unknown catalogue entry
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: catalog_entry_not_found, message: Catalog entry not found, details: {} } }
+    BookOrReaderNotFound:
+      description: No such copy, or no reader has that card number
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            book_not_found:
+              value: { error: { code: book_not_found, message: Book not found, details: {} } }
+            reader_not_found:
+              value: { error: { code: reader_not_found, message: Reader not found, details: {} } }
+    BookOnLoan:
+      description: The copy is on loan and must be returned first
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: { code: book_on_loan, message: Book is on loan and must be returned first, details: {} }
+    BookNotBorrowed:
+      description: The copy has no open loan
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example: { error: { code: book_not_borrowed, message: Book is not borrowed, details: {} } }
+    BorrowConflict:
+      description: >-
+        The copy already has an open loan, or the reader already holds another copy of the same
+        catalogue entry. The copy's own loan is checked first.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          examples:
+            book_already_borrowed:
+              value: { error: { code: book_already_borrowed, message: Book is already borrowed, details: {} } }
+            title_already_borrowed:
+              value:
+                error:
+                  code: title_already_borrowed
+                  message: Reader already has a copy of this title on loan
+                  details: {}
+    ValidationFailed:
+      description: A field is missing, malformed or already taken
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error:
+              code: validation_failed
+              message: Validation failed
+              details: { serial_number: [must be exactly 6 digits] }

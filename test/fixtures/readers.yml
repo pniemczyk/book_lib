@@ -1,0 +1,9 @@
+anna:
+  card_number: '100001'
+  name: Anna Kowalska
+  email: anna@example.com
+
+jan:
+  card_number: '100002'
+  name: Jan Nowak
+  email: jan@example.com

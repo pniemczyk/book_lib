@@ -1,0 +1,10 @@
+<%# locals: (title:, subtitle: nil, actions: nil) %>
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-xl font-semibold text-slate-900"><%= title %></h1>
+    <% if subtitle %>
+      <p class="text-sm text-slate-600"><%= subtitle %></p>
+    <% end %>
+  </div>
+  <%= actions %>
+</div>

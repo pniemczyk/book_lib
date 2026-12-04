@@ -1,0 +1,54 @@
+# Throwaway local credentials only. RAILS_ENV and DATABASE_URL are deliberately not set:
+# either would leak into `docker compose run --rm web bin/rails test` and hit the development database.
+x-app-env: &app_env
+  DB_HOST: db
+  DB_USER: book_lib
+  DB_PASSWORD: book_lib
+  LIBRARY_TIME_ZONE: UTC
+  RAILS_LOG_TO_STDOUT: '1'
+
+services:
+  db:
+    image: postgres:18.7
+    environment:
+      POSTGRES_USER: book_lib
+      POSTGRES_PASSWORD: book_lib
+    volumes:
+      - db_data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U book_lib']
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  web:
+    build: .
+    command: bash -c 'rm -f tmp/pids/server.pid && bin/rails db:prepare && bin/rails tailwindcss:build && bin/rails server -b 0.0.0.0'
+    ports:
+      - '3000:3000'
+    environment: *app_env
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fs', 'localhost:3000/up']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 10s
+
+  # Solid Queue worker, dispatcher and recurring scheduler. Waits for web, which prepares the database.
+  # One sweep is enqueued at start because the hourly schedule only fires on the hour (D-11).
+  worker:
+    build: .
+    command: bash -c "bin/rails runner 'SendDueRemindersJob.perform_later' && exec bin/jobs"
+    environment:
+      <<: *app_env
+      RAILS_LOG_LEVEL: info
+    depends_on:
+      web:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  db_data:

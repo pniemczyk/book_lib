@@ -1,0 +1,9 @@
+Dear <%= @borrowing.reader.name %>,
+
+the book you borrowed was due on <%= @due_on.to_fs(:library) %>.
+
+  Title:  <%= @borrowing.book.title %>
+  Author: <%= @borrowing.book.author %>
+  Copy:   <%= @borrowing.book.serial_number %>
+
+Please return it as soon as possible.

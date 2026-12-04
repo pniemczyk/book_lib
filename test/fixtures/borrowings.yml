@@ -1,0 +1,14 @@
+anna_solaris_first:
+  book: solaris_first
+  catalog_entry: solaris
+  reader: anna
+  borrowed_at: <%= 27.days.ago.to_fs(:db) %>
+  due_at: <%= 3.days.from_now.to_fs(:db) %>
+
+jan_solaris_second_returned:
+  book: solaris_second
+  catalog_entry: solaris
+  reader: jan
+  borrowed_at: <%= 60.days.ago.to_fs(:db) %>
+  due_at: <%= 30.days.ago.to_fs(:db) %>
+  returned_at: <%= 40.days.ago.to_fs(:db) %>

@@ -1,0 +1,12 @@
+solaris_first:
+  catalog_entry: solaris
+  serial_number: '000123'
+
+solaris_second:
+  catalog_entry: solaris
+  serial_number: '000124'
+
+withdrawn:
+  catalog_entry: lalka
+  serial_number: '000200'
+  deleted_at: <%= 10.days.ago.to_fs(:db) %>

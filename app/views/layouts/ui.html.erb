@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title><%= [content_for(:title), 'book_lib'].compact.join(' · ') %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="min-h-screen bg-slate-50 text-slate-900">
+    <a href="#main"
+       class="sr-only
+              focus:not-sr-only focus:absolute focus:left-4 focus:top-2 focus:rounded-md focus:bg-white focus:px-3 focus:py-2
+              focus:text-sm focus:font-semibold focus:text-teal-800">
+      Skip to main content
+    </a>
+    <%= render 'ui/shared/nav', current: nav_section %>
+    <main id="main" class="mx-auto max-w-6xl space-y-4 p-6">
+      <%= render 'ui/shared/flash', notice: flash[:notice], alert: flash[:alert] %>
+      <%= yield %>
+    </main>
+  </body>
+</html>

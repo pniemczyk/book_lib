@@ -1,0 +1,25 @@
+<%# locals: (current:) %>
+<header class="bg-teal-700">
+  <nav aria-label="Main" class="mx-auto flex max-w-6xl flex-wrap items-center gap-6 px-6 py-2.5">
+    <%= link_to 'book_lib', ui_root_path,
+                class: 'font-semibold tracking-tight text-white
+                        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white' %>
+    <ul class="flex gap-1">
+      <% [['Catalogue', ui_root_path, :catalogue], ['Copies', ui_books_path, :copies],
+          ['Readers', ui_readers_path, :readers]].each do |label, path, section| %>
+        <li>
+          <%= link_to label, path,
+                      aria: { current: ('page' if section == current) },
+                      class: ['rounded-md px-3 py-1.5 text-sm font-medium',
+                              section == current ? 'bg-teal-800 text-white' : 'text-teal-50 hover:bg-teal-600',
+                              'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white'] %>
+        </li>
+      <% end %>
+    </ul>
+    <span class="ml-auto text-xs text-teal-50">Lending desk · <%= format_date(Time.current) %></span>
+    <%= link_to 'API docs', '/api-docs', data: { turbo: false },
+                class: 'text-xs text-teal-50 underline decoration-teal-300
+                        hover:decoration-white
+                        focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white' %>
+  </nav>
+</header>

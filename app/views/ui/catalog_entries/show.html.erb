@@ -1,0 +1,68 @@
+<% content_for :title, @entry.title %>
+<%= render 'ui/shared/breadcrumb', links: [['Catalogue', ui_root_path]], current: @entry.title %>
+
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h1 class="text-xl font-semibold text-slate-900"><%= @entry.title %></h1>
+    <p class="text-sm text-slate-600"><%= @entry.author %></p>
+  </div>
+  <dl class="flex gap-6 text-right">
+    <div class="flex flex-col-reverse">
+      <dt class="text-xs text-slate-600">copies owned</dt>
+      <dd class="text-2xl font-semibold tabular-nums text-slate-900"><%= @copies.size %></dd>
+    </div>
+    <div class="flex flex-col-reverse">
+      <dt class="text-xs text-slate-600">available</dt>
+      <dd class="text-2xl font-semibold tabular-nums text-slate-900"><%= @copies.count(&:available?) %></dd>
+    </div>
+  </dl>
+</div>
+
+<% if @copies.empty? %>
+  <p class="rounded-lg border border-dashed border-slate-300 bg-white p-6 text-sm text-slate-700">No copies. Add one below.</p>
+<% else %>
+  <div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+    <table class="w-full">
+      <thead class="bg-slate-50">
+        <tr>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Serial number</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Status</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Borrower</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Due</th>
+          <th scope="col" class="<%= Ui::FormatHelper::HEAD %>"><span class="sr-only">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <% @copies.each do |book| %>
+          <% loan = book.current_borrowing %>
+          <tr class="border-t border-slate-200">
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= mono(book.serial_number) %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= render 'ui/shared/status_badge', book: %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>">
+              <%= loan ? safe_join([loan.reader.name, mono(loan.reader.card_number)], ' · ') : dash %>
+            </td>
+            <td class="<%= Ui::FormatHelper::CELL %>"><%= loan ? format_date(loan.due_at) : dash %></td>
+            <td class="<%= Ui::FormatHelper::CELL %>">
+              <%= link_to ui_book_path(book), class: Ui::FormatHelper::LINK do %>
+                Open<span class="sr-only"> copy <%= book.serial_number %></span>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+<% end %>
+
+<section aria-labelledby="add-copy-heading" class="rounded-lg border border-slate-200 bg-white p-4">
+  <h2 id="add-copy-heading" class="text-sm font-semibold text-slate-900">Add a copy of this title</h2>
+  <%= form_with url: ui_books_path, class: 'mt-2 flex flex-wrap items-start gap-3' do %>
+    <%= hidden_field_tag :origin, 'entry', id: nil %>
+    <%= hidden_field_tag :catalog_id, @entry.catalog_id, id: nil %>
+    <%= render 'ui/shared/field', name: :serial_number, label: 'Serial number', errors: @errors,
+                                  value: params[:serial_number], mono: true, width: 'w-40',
+                                  hint: 'Six digits, as printed on the book.',
+                                  autofocus: @errors.key?(:serial_number) %>
+    <div class="pt-6"><%= submit_tag 'Add copy', class: button_class(:secondary), name: nil %></div>
+  <% end %>
+</section>

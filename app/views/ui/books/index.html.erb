@@ -1,0 +1,41 @@
+<% content_for :title, 'All copies' %>
+<%= render 'ui/shared/page_header', title: 'All copies' %>
+
+<div class="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+  <table class="w-full whitespace-nowrap">
+    <thead class="bg-slate-50">
+      <tr>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Serial number</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Title</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Author</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Status</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Borrower</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Borrowed</th>
+        <th scope="col" class="<%= Ui::FormatHelper::HEAD %>">Due</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% @books.each do |book| %>
+        <% loan = book.current_borrowing %>
+        <tr class="border-t border-slate-200">
+          <td class="<%= Ui::FormatHelper::CELL %>">
+            <%= link_to mono(book.serial_number), ui_book_path(book), class: Ui::FormatHelper::LINK %>
+          </td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= book.title %></td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= book.author %></td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= render 'ui/shared/status_badge', book: %></td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= loan ? loan.reader.name : dash %></td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= loan ? format_date(loan.borrowed_at) : dash %></td>
+          <td class="<%= Ui::FormatHelper::CELL %>"><%= loan ? format_date(loan.due_at) : dash %></td>
+        </tr>
+      <% end %>
+      <% if @books.empty? %>
+        <tr class="border-t border-slate-200"><td colspan="7" class="<%= Ui::FormatHelper::CELL %>">No copies yet.</td></tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>
+<% available = @books.count(&:available?) %>
+<p class="text-xs text-slate-600">
+  <%= pluralize(@books.size, 'copy') %> · <%= available %> available · <%= @books.size - available %> on loan
+</p>

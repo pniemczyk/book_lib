@@ -1,0 +1,11 @@
+.git
+tmp/
+log/
+docs/
+coverage/
+storage/
+app/assets/builds/*
+!app/assets/builds/.keep
+config/master.key
+.env*
+docker-compose.override.yml

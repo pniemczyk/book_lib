@@ -1,0 +1,63 @@
+plugins:
+  - rubocop-rails
+  - rubocop-minitest
+  - rubocop-performance
+
+AllCops:
+  NewCops: enable
+  Exclude:
+    - db/schema.rb
+    - bin/*
+    - vendor/**/*
+
+Style/StringLiterals:
+  EnforcedStyle: single_quotes
+
+Layout/LineLength:
+  Max: 120
+
+Style/FrozenStringLiteralComment:
+  EnforcedStyle: always
+
+# docs/06 asks for YARD on public service and serializer methods, not a comment on every class.
+Style/Documentation:
+  Enabled: false
+
+# Rails configuration and schema/migration DSL blocks are long by nature.
+Metrics/BlockLength:
+  Exclude:
+    - config/**/*
+    - db/**/*
+
+# A multi-line hash or array literal (a serializer shape, a migration's column list) reads as one statement.
+Metrics/MethodLength:
+  CountAsOne: ['array', 'hash', 'heredoc', 'method_call']
+  Exclude:
+    - db/migrate/*
+    - test/**/*
+
+# Migrations are declarative table definitions (Solid Queue's schema among them), not logic;
+# a test class holds one screen's or service's cases, and splitting it only scatters them.
+Metrics/ClassLength:
+  Exclude:
+    - db/migrate/*
+    - test/**/*
+
+# Tests are linear arrange-act-assert code; branch counting adds nothing there.
+Metrics/AbcSize:
+  Exclude:
+    - db/migrate/*
+    - test/**/*
+
+# A request test checks status, envelope and body together.
+Minitest/MultipleAssertions:
+  Max: 6
+
+# Constraint tests bypass validations on purpose to prove the database rejects bad rows; the reminder
+# claim is a deliberate conditional UPDATE, which is what makes it atomic; the perf task bulk-loads
+# 10,000 rows of known-valid data.
+Rails/SkipsModelValidations:
+  Exclude:
+    - app/jobs/send_due_reminders_job.rb
+    - lib/tasks/perf.rake
+    - test/**/*

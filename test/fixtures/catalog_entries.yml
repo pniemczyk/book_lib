@@ -1,0 +1,10 @@
+solaris:
+  catalog_id: 7831c745-3302-4430-af2b-6e32accb1ad2
+  title: Solaris
+  author: Stanisław Lem
+
+# Zero stock: its only copy was withdrawn.
+lalka:
+  catalog_id: 2b0f2f39-2c7e-4f43-9d7e-6b1f1f2a9c11
+  title: Lalka
+  author: Bolesław Prus

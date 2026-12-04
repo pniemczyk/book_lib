@@ -1,0 +1,21 @@
+# PostgreSQL. The connection comes from DB_HOST, DB_USER and DB_PASSWORD (set in docker-compose.yml),
+# not DATABASE_URL, which would override every environment and point the test run at development data.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  host: <%= ENV["DB_HOST"] %>
+  username: <%= ENV["DB_USER"] %>
+  password: <%= ENV["DB_PASSWORD"] %>
+
+development:
+  <<: *default
+  database: book_lib_development
+
+test:
+  <<: *default
+  database: book_lib_test
+
+production:
+  <<: *default
+  database: book_lib_production

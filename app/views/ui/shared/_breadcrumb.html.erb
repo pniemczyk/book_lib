@@ -1,0 +1,9 @@
+<%# locals: (links:, current:) %>
+<nav aria-label="Breadcrumb">
+  <ol class="flex flex-wrap gap-1 text-xs text-slate-600">
+    <% links.each do |label, path| %>
+      <li><%= link_to label, path, class: Ui::FormatHelper::LINK %> <span aria-hidden="true">/</span></li>
+    <% end %>
+    <li aria-current="page"><%= current %></li>
+  </ol>
+</nav>

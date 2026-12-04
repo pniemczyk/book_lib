@@ -1,0 +1,4 @@
+en:
+  errors:
+    messages:
+      six_digits: must be exactly 6 digits
